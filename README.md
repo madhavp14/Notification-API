@@ -47,7 +47,8 @@ Notification API/
 │   └── Notification_API.postman_collection.json
 ├── .gitignore
 ├── IMPLEMENTATION_NOTES.md
-└── README.md
+├── README.md
+└── render.yaml
 ```
 
 ---
@@ -89,28 +90,33 @@ Tests run against an isolated temporary SQLite database (`tmp_path`), leaving yo
 
 ---
 
-## Live Deployment & Reviewer Guide (Railway)
+## Live Deployment & Reviewer Guide (Render)
 
 ### Live URL
-- **Swagger UI (Interactive Docs)**: `<YOUR_RAILWAY_URL>/docs`
-- **Health Check**: `<YOUR_RAILWAY_URL>/health`
+- **Swagger UI (Interactive Docs)**: `<YOUR_RENDER_URL>/docs`
+- **Health Check**: `<YOUR_RENDER_URL>/health`
 
 ### Quick Verification for Reviewers
-1. Open `<YOUR_RAILWAY_URL>/docs` in any browser (no login required).
-2. Click **Authorize** (top right) and enter the demo `X-API-Key` configured in the Railway environment (default demo key: `replace-with-local-dev-api-key`, or check the submission note).
+1. Open `<YOUR_RENDER_URL>/docs` in any browser (no login required).
+2. Click **Authorize** (top right) and enter the demo `X-API-Key` configured in the Render environment (shared in the submission notes).
 3. Test with the pre-seeded simulated users:
    - `user_101` — 3 notifications (`11111111-1111-4111-8111-111111111101` read, `...102` & `...103` unread)
    - `user_102` — 2 notifications (`22222222-2222-4222-8222-222222222201` unread, `...202` read)
    - `user_103` — 1 unread notification (`33333333-3333-4333-8333-333333333301`)
 
-### Deploying on Railway
-1. Connect this GitHub repository to **Railway** and set **Root Directory** to `Backend`.
-2. Railway automatically detects `Backend/requirements.txt`, `Backend/Procfile`, and `Backend/railway.json`.
-3. Set Environment Variables in Railway:
+### Deploying on Render (Free Tier)
+1. Push this repository to GitHub.
+2. In **Render Dashboard** → **New +** → **Web Service** (or **Blueprint** using `render.yaml`).
+3. If creating a Web Service manually:
+   - **Root Directory**: `Backend`
+   - **Build Command**: `pip install -r requirements.txt`
+   - **Start Command**: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
+   - **Instance Type**: `Free`
+4. Under **Environment Variables**, set:
    - `APP_ENV=production`
    - `DATABASE_URL=sqlite:///./notifications.db`
-   - `API_KEY=<your-demo-api-key>`
-4. Under **Settings → Networking**, click **Generate Domain** and paste the live URL above.
+   - `API_KEY=<your-generated-api-key>`
+5. Deploy and copy your live `.onrender.com` URL above.
 
 ---
 
