@@ -41,6 +41,17 @@ def create_app() -> FastAPI:
     register_exception_handlers(app)       # Attach uniform JSON error handlers
     app.include_router(notifications_router)  # Mount /api/v1 notification routes
 
+    # --- Root Landing Endpoint (Helps reviewers & Render health probes) ---
+    @app.get("/", include_in_schema=False)
+    def root(cfg: Settings = Depends(get_settings)) -> dict[str, str]:
+        """Return service metadata and links to interactive docs and health check."""
+        return {
+            "service": cfg.app_name,
+            "status": "running",
+            "docs": "/docs",
+            "health": "/health",
+        }
+
     # --- Public Health Check Endpoint (No API Key Required) ---
     @app.get("/health", response_model=HealthResponse, tags=["Health"])
     def health_check(

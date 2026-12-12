@@ -93,11 +93,12 @@ Tests run against an isolated temporary SQLite database (`tmp_path`), leaving yo
 ## Live Deployment & Reviewer Guide (Render)
 
 ### Live URL
-- **Swagger UI (Interactive Docs)**: `<YOUR_RENDER_URL>/docs`
-- **Health Check**: `<YOUR_RENDER_URL>/health`
+- **Base URL**: https://notification-api-50ke.onrender.com
+- **Swagger UI (Interactive Docs)**: https://notification-api-50ke.onrender.com/docs
+- **Health Check**: https://notification-api-50ke.onrender.com/health
 
 ### Quick Verification for Reviewers
-1. Open `<YOUR_RENDER_URL>/docs` in any browser (no login required).
+1. Open https://notification-api-50ke.onrender.com/docs in any browser (no login required).
 2. Click **Authorize** (top right) and enter the demo `X-API-Key` configured in the Render environment (shared in the submission notes).
 3. Test with the pre-seeded simulated users:
    - `user_101` — 3 notifications (`11111111-1111-4111-8111-111111111101` read, `...102` & `...103` unread)
