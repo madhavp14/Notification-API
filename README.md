@@ -23,30 +23,31 @@ A standalone REST API prototype built with **FastAPI**, **SQLAlchemy**, and **SQ
 ## Project Structure
 ```text
 Notification API/
-├── app/
-│   ├── __init__.py
-│   ├── auth.py          # X-API-Key authentication dependency
-│   ├── config.py        # Pydantic Settings (.env loader)
-│   ├── database.py      # SQLAlchemy engine & session management
-│   ├── errors.py        # Uniform ErrorEnvelope & exception handlers
-│   ├── main.py          # FastAPI app, lifespan seeding, /health
-│   ├── models.py        # Notification ORM model
-│   ├── routes.py        # Notification API endpoints
-│   ├── schemas.py       # Pydantic v2 request/response/error schemas
-│   └── seed.py          # Simulated dataset seeder
+├── Backend/
+│   ├── app/
+│   │   ├── __init__.py
+│   │   ├── auth.py          # X-API-Key authentication dependency
+│   │   ├── config.py        # Pydantic Settings (.env loader)
+│   │   ├── database.py      # SQLAlchemy engine & session management
+│   │   ├── errors.py        # Uniform ErrorEnvelope & exception handlers
+│   │   ├── main.py          # FastAPI app, lifespan seeding, /health
+│   │   ├── models.py        # Notification ORM model
+│   │   ├── routes.py        # Notification API endpoints
+│   │   ├── schemas.py       # Pydantic v2 request/response/error schemas
+│   │   └── seed.py          # Simulated dataset seeder
+│   ├── tests/
+│   │   ├── conftest.py      # Isolated temporary SQLite fixture
+│   │   └── test_notifications.py
+│   ├── .env.example
+│   ├── Procfile
+│   ├── pyproject.toml
+│   ├── railway.json
+│   └── requirements.txt
 ├── postman/
 │   └── Notification_API.postman_collection.json
-├── scripts/
-│   └── generate_presentation.py
-├── tests/
-│   ├── conftest.py      # Isolated temporary SQLite fixture
-│   └── test_notifications.py
-├── .env.example
 ├── .gitignore
 ├── IMPLEMENTATION_NOTES.md
-├── pyproject.toml
-├── README.md
-└── requirements.txt
+└── README.md
 ```
 
 ---
@@ -61,6 +62,7 @@ python -m venv MyEnvironment
 
 ### 2. Install dependencies
 ```powershell
+cd Backend
 pip install -r requirements.txt
 ```
 
@@ -68,9 +70,9 @@ pip install -r requirements.txt
 ```powershell
 Copy-Item .env.example .env
 ```
-Edit `.env` and set your local `API_KEY` (e.g., `API_KEY=my-local-dev-key`).
+Edit `Backend/.env` and set your local `API_KEY` (e.g., `API_KEY=my-local-dev-key`).
 
-### 4. Start the API server
+### 4. Start the API server (from inside `Backend/`)
 ```powershell
 uvicorn app.main:app --reload
 ```
@@ -79,11 +81,36 @@ uvicorn app.main:app --reload
 
 ---
 
-## Running Automated Tests
+## Running Automated Tests (from inside `Backend/`)
 ```powershell
 pytest -v
 ```
 Tests run against an isolated temporary SQLite database (`tmp_path`), leaving your local `notifications.db` untouched.
+
+---
+
+## Live Deployment & Reviewer Guide (Railway)
+
+### Live URL
+- **Swagger UI (Interactive Docs)**: `<YOUR_RAILWAY_URL>/docs`
+- **Health Check**: `<YOUR_RAILWAY_URL>/health`
+
+### Quick Verification for Reviewers
+1. Open `<YOUR_RAILWAY_URL>/docs` in any browser (no login required).
+2. Click **Authorize** (top right) and enter the demo `X-API-Key` configured in the Railway environment (default demo key: `replace-with-local-dev-api-key`, or check the submission note).
+3. Test with the pre-seeded simulated users:
+   - `user_101` — 3 notifications (`11111111-1111-4111-8111-111111111101` read, `...102` & `...103` unread)
+   - `user_102` — 2 notifications (`22222222-2222-4222-8222-222222222201` unread, `...202` read)
+   - `user_103` — 1 unread notification (`33333333-3333-4333-8333-333333333301`)
+
+### Deploying on Railway
+1. Connect this GitHub repository to **Railway** and set **Root Directory** to `Backend`.
+2. Railway automatically detects `Backend/requirements.txt`, `Backend/Procfile`, and `Backend/railway.json`.
+3. Set Environment Variables in Railway:
+   - `APP_ENV=production`
+   - `DATABASE_URL=sqlite:///./notifications.db`
+   - `API_KEY=<your-demo-api-key>`
+4. Under **Settings → Networking**, click **Generate Domain** and paste the live URL above.
 
 ---
 

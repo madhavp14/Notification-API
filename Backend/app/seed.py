@@ -1,3 +1,5 @@
+# Path :- Backend\app\seed.py
+
 """Simulated notification dataset seeder for local prototyping and demos."""
 
 from datetime import datetime, timedelta, timezone
@@ -7,14 +9,14 @@ from sqlalchemy.orm import Session
 
 from app.models import Notification
 
-
+# --- Simulated Dataset Builder ---
 def build_seed_notifications() -> list[Notification]:
     """Create a realistic simulated dataset across multiple users."""
-    now = datetime.now(timezone.utc)
+    now = datetime.now(timezone.utc)  # Base UTC timestamp for relative offsets
     return [
-        # user_101: mix of unread and read notifications
+        # --- user_101: mix of read and unread notifications ---
         Notification(
-            id="11111111-1111-4111-8111-111111111101",
+            id="11111111-1111-4111-8111-111111111101",  # Fixed UUID for easy Swagger/Postman testing
             user_id="user_101",
             title="Welcome to the platform",
             message="Your simulated account has been provisioned and is ready to use.",
@@ -43,7 +45,7 @@ def build_seed_notifications() -> list[Notification]:
             read_at=None,
             created_at=now - timedelta(hours=1),
         ),
-        # user_102: separate user to verify strict per-user isolation
+        # --- user_102: separate user to verify strict per-user isolation ---
         Notification(
             id="22222222-2222-4222-8222-222222222201",
             user_id="user_102",
@@ -64,7 +66,7 @@ def build_seed_notifications() -> list[Notification]:
             read_at=now - timedelta(hours=6),
             created_at=now - timedelta(days=1),
         ),
-        # user_103: single unread notification
+        # --- user_103: single unread notification ---
         Notification(
             id="33333333-3333-4333-8333-333333333301",
             user_id="user_103",
@@ -78,6 +80,7 @@ def build_seed_notifications() -> list[Notification]:
     ]
 
 
+# --- Idempotent Database Seeder ---
 def seed_notifications(db: Session) -> int:
     """Insert simulated notifications if the table is currently empty.
 
@@ -85,10 +88,9 @@ def seed_notifications(db: Session) -> int:
     """
     existing_count = db.scalar(select(func.count()).select_from(Notification)) or 0
     if existing_count > 0:
-        return 0
+        return 0  # Skip seeding so existing user read/unread state is never overwritten
 
     items = build_seed_notifications()
-    db.add_all(items)
-    db.commit()
+    db.add_all(items)  # Stage all 6 Notification objects in a single batch
+    db.commit()        # Persist them to SQLite
     return len(items)
-

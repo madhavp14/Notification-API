@@ -1,3 +1,5 @@
+# Path :- Backend\app\main.py
+
 """FastAPI application entry point."""
 
 from collections.abc import AsyncIterator
@@ -15,17 +17,19 @@ from app.schemas import HealthResponse
 from app.seed import seed_notifications
 
 
+# --- Application Startup / Shutdown Lifecycle ---
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
-    """Initialize database schema and seed simulated data on startup."""
-    Base.metadata.create_all(bind=engine)
+    """Initialize database tables and seed simulated data once on startup."""
+    Base.metadata.create_all(bind=engine)  # Create tables if they do not exist yet
     with SessionLocal() as db:
-        seed_notifications(db)
-    yield
+        seed_notifications(db)             # Idempotent seed (only inserts if table is empty)
+    yield                                  # App serves requests while paused here
 
 
+# --- Application Factory ---
 def create_app() -> FastAPI:
-    """Create and configure the FastAPI application."""
+    """Create and configure the FastAPI application instance."""
     settings = get_settings()
     app = FastAPI(
         title=settings.app_name,
@@ -33,16 +37,18 @@ def create_app() -> FastAPI:
         description="Standalone Notification API prototype to list and mark notifications read per user.",
         lifespan=lifespan,
     )
-    register_exception_handlers(app)
-    app.include_router(notifications_router)
 
+    register_exception_handlers(app)       # Attach uniform JSON error handlers
+    app.include_router(notifications_router)  # Mount /api/v1 notification routes
+
+    # --- Public Health Check Endpoint (No API Key Required) ---
     @app.get("/health", response_model=HealthResponse, tags=["Health"])
     def health_check(
         db: Session = Depends(get_db),
         cfg: Settings = Depends(get_settings),
     ) -> HealthResponse:
-        """Verify service and database connectivity."""
-        db.execute(text("SELECT 1"))
+        """Verify service status and database connectivity."""
+        db.execute(text("SELECT 1"))       # Lightweight query to confirm DB is reachable
         return HealthResponse(
             status="ok",
             environment=cfg.app_env,
@@ -52,5 +58,5 @@ def create_app() -> FastAPI:
     return app
 
 
+# ASGI app object imported by Uvicorn (`uvicorn app.main:app --reload`)
 app = create_app()
-

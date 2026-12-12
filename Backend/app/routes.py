@@ -1,3 +1,5 @@
+# Path :- Backend\app\routes.py
+
 """API routes for listing and marking notifications as read per user."""
 
 from typing import Annotated
@@ -19,22 +21,24 @@ from app.schemas import (
     NotificationType,
 )
 
+# --- Router Configuration (All routes require X-API-Key) ---
 router = APIRouter(
     prefix="/api/v1",
     tags=["Notifications"],
-    dependencies=[Depends(require_api_key)],
+    dependencies=[Depends(require_api_key)],  # Enforce API key on every route in this router
     responses={
         401: {"model": ErrorEnvelope, "description": "Missing or invalid API key"},
         422: {"model": ErrorEnvelope, "description": "Validation error"},
     },
 )
 
+# --- Reusable Validated Path Parameters ---
 UserIdPath = Annotated[
     str,
     Path(
         min_length=1,
         max_length=64,
-        pattern=r"^[a-zA-Z0-9_-]+$",
+        pattern=r"^[a-zA-Z0-9_-]+$",  # Prevent special characters / injection in user_id
         description="Identifier of the user owning the notifications.",
         examples=["user_101"],
     ),
@@ -52,6 +56,7 @@ NotificationIdPath = Annotated[
 ]
 
 
+# --- 1) List Notifications Per User ---
 @router.get(
     "/users/{user_id}/notifications",
     response_model=NotificationListResponse,
@@ -72,12 +77,14 @@ def list_user_notifications(
     db: Session = Depends(get_db),
 ) -> NotificationListResponse:
     """Return paginated notifications belonging to the given user."""
+    # Always scope queries to the requested user_id first
     filters = [Notification.user_id == user_id]
     if is_read is not None:
         filters.append(Notification.is_read == is_read)
     if type is not None:
         filters.append(Notification.type == type.value)
 
+    # Count matching items (for pagination) and overall unread items for this user
     total = db.scalar(select(func.count()).select_from(Notification).where(*filters)) or 0
     unread_count = (
         db.scalar(
@@ -88,6 +95,7 @@ def list_user_notifications(
         or 0
     )
 
+    # Fetch newest notifications first, with id as deterministic tie-breaker
     rows = db.scalars(
         select(Notification)
         .where(*filters)
@@ -106,6 +114,7 @@ def list_user_notifications(
     )
 
 
+# --- 2) Mark Single Notification as Read (Idempotent + User-Isolated) ---
 @router.patch(
     "/users/{user_id}/notifications/{notification_id}/read",
     response_model=MarkReadResponse,
@@ -124,6 +133,7 @@ def mark_notification_read(
     Enforces per-user ownership and is idempotent on repeated calls:
     if already read, the existing `read_at` timestamp is preserved.
     """
+    # Filter by BOTH id and user_id so users cannot read/modify another user's notification
     notification = db.scalar(
         select(Notification).where(
             Notification.id == notification_id,
@@ -137,6 +147,7 @@ def mark_notification_read(
             message=f"Notification '{notification_id}' was not found for user '{user_id}'.",
         )
 
+    # Idempotency: return 200 OK without overwriting the original read_at timestamp
     if notification.is_read:
         return MarkReadResponse(
             notification=NotificationOut.model_validate(notification),
@@ -146,8 +157,8 @@ def mark_notification_read(
 
     notification.is_read = True
     notification.read_at = utc_now()
-    db.commit()
-    db.refresh(notification)
+    db.commit()             # Persist changes to SQLite
+    db.refresh(notification)  # Reload final DB state before serializing
 
     return MarkReadResponse(
         notification=NotificationOut.model_validate(notification),
@@ -156,6 +167,7 @@ def mark_notification_read(
     )
 
 
+# --- 3) Bulk Mark All Unread Notifications as Read ---
 @router.patch(
     "/users/{user_id}/notifications/read-all",
     response_model=MarkAllReadResponse,
@@ -167,6 +179,7 @@ def mark_all_notifications_read(
 ) -> MarkAllReadResponse:
     """Mark every unread notification belonging to `user_id` as read."""
     now = utc_now()
+    # Single SQL UPDATE statement for efficiency (only updates unread rows for this user)
     result = db.execute(
         update(Notification)
         .where(Notification.user_id == user_id, Notification.is_read.is_(False))
@@ -183,4 +196,3 @@ def mark_all_notifications_read(
             else "No unread notifications to update."
         ),
     )
-
